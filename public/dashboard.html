@@ -524,22 +524,22 @@
     </div>
 
     <div class="dashboard-grid">
-      <div class="stat-card primary">
+      <a href="/employees.html" class="stat-card primary" style="text-decoration: none; color: inherit;">
         <div class="stat-header">
           <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
           <div class="stat-trend up" id="empTrend">--</div>
         </div>
         <div class="stat-value" id="totalEmployees">--</div>
         <div class="stat-label">إجمالي الموظفين</div>
-      </div>
-      <div class="stat-card success">
+      </a>
+      <a href="/attendance.html" class="stat-card success" style="text-decoration: none; color: inherit;">
         <div class="stat-header">
           <div class="stat-icon"><i class="fa-solid fa-user-check"></i></div>
           <div class="stat-trend up" id="presentTrend">--</div>
         </div>
         <div class="stat-value" id="presentToday">--</div>
         <div class="stat-label">حاضرون اليوم</div>
-      </div>
+      </a>
       <div class="stat-card warning">
         <div class="stat-header">
           <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
@@ -548,22 +548,22 @@
         <div class="stat-value" id="lateToday">--</div>
         <div class="stat-label">متأخرون</div>
       </div>
-      <div class="stat-card info">
+      <a href="/leave.html" class="stat-card info" style="text-decoration: none; color: inherit;">
         <div class="stat-header">
           <div class="stat-icon"><i class="fa-solid fa-calendar-xmark"></i></div>
           <div class="stat-trend neutral" id="leaveTrend">--</div>
         </div>
         <div class="stat-value" id="onLeave">--</div>
         <div class="stat-label">في إجازة</div>
-      </div>
-      <div class="stat-card success">
+      </a>
+      <a href="/devices.html" class="stat-card success" style="text-decoration: none; color: inherit;">
         <div class="stat-header">
           <div class="stat-icon"><i class="fa-solid fa-fingerprint"></i></div>
           <div class="stat-trend neutral" id="deviceTrend">--</div>
         </div>
         <div class="stat-value" id="enabledDevices">--</div>
         <div class="stat-label">أجهزة مفعلة</div>
-      </div>
+      </a>
     </div>
 
     <div class="content-grid">
@@ -642,7 +642,7 @@
       <div class="card">
         <div class="card-header">
           <h3><i class="fa-solid fa-bell" style="margin-left:8px; color:var(--warning);"></i> آخر الأنشطة</h3><a
-            href="#" style="font-size:0.8rem; color:var(--primary); text-decoration:none;">عرض الكل</a>
+            href="/reports.html" style="font-size:0.8rem; color:var(--primary); text-decoration:none;">عرض الكل</a>
         </div>
         <div class="card-body no-padding">
           <ul class="activity-list" id="activityList">
@@ -760,12 +760,12 @@
       try {
         const headers = { 'Authorization': `Bearer ${token}` };
         const [empRes, attendRes, leaveRes, deptRes, payrollRes, deviceStatsRes] = await Promise.all([
-          fetch('/api/employees', { headers }).then(r => r.json()),
-          fetch('/api/attendance', { headers }).then(r => r.json()),
-          fetch('/api/leave', { headers }).then(r => r.json()),
-          fetch('/api/departments', { headers }).then(r => r.json()),
-          fetch('/api/payroll', { headers }).then(r => r.json()),
-          fetch('/api/devices/stats', { headers }).then(r => r.json()),
+          fetchData('/employees'),
+          fetchData('/attendance'),
+          fetchData('/leave'),
+          fetchData('/departments'),
+          fetchData('/payroll'),
+          fetchData('/devices/stats'),
         ]);
         const employees = Array.isArray(empRes) ? empRes : (empRes.data || empRes || []);
         const attendance = Array.isArray(attendRes) ? attendRes : (attendRes.data || attendRes || []);

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تحكم البصمة - HR Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    .device-card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      border: 1px solid var(--border-color);
+    }
+
+    .device-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .device-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .device-info h3 {
+      font-size: 1.25rem;
+      margin-bottom: 4px;
+      color: var(--text-primary);
+    }
+
+    .device-info p {
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+    }
+
+    .device-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .device-actions .btn {
+      justify-content: center;
+      padding: 10px;
+      font-size: 0.8rem;
+    }
+
+    .device-stats {
+      display: flex;
+      gap: 16px;
+      padding: 15px;
+      background: var(--body-bg);
+      border-radius: 12px;
+      margin-bottom: 15px;
+    }
+
+    .stat-mini {
+      flex: 1;
+      text-align: center;
+    }
+
+    .stat-mini label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .stat-mini span {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .tab-container {
+      margin-top: 30px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      padding: 12px 24px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .log-row {
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid var(--border-color);
+      gap: 15px;
+    }
+
+    .log-row:last-child {
+      border-bottom: none;
+    }
+
+    .method-badge {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .sync-panel {
+      background: #f8fafc;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px dashed var(--primary);
+    }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content">
+    <header class="header">
+      <div class="header-right">
+        <h1>لوحة تحكم البصمة المتقدمة</h1>
+        <p>إدارة العمليات الحيوية، التقارير، والمزامنة بين الأجهزة</p>
+      </div>
+      <div class="action-btns">
+        <button class="btn btn-secondary" onclick="exportFullReport()">
+          <i class="fa-solid fa-file-export"></i> تصدير تقرير شامل
+        </button>
+      </div>
+    </header>
+
+    <!-- Device Overview Grid -->
+    <div class="device-grid" id="deviceGrid">
+      <!-- Cards will be injected here -->
+    </div>
+
+    <div class="tab-container table-card">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('logs')">آخر السجلات</div>
+        <div class="tab" onclick="switchTab('users')">المستخدمين</div>
+        <div class="tab" onclick="switchTab('sync')">المزامنة والربط</div>
+      </div>
+
+      <div id="logsTab" class="tab-content active">
+        <div id="logsList">
+          <p class="loading-cell">اختر جهازاً لعرض السجلات...</p>
+        </div>
+      </div>
+
+      <div id="usersTab" class="tab-content">
+        <div id="usersList">
+          <p class="loading-cell">اختر جهازاً لعرض المستخدمين...</p>
+        </div>
+      </div>
+
+      <div id="syncTab" class="tab-content">
+        <div class="sync-panel">
+          <h3>نقل البيانات بين الأجهزة</h3>
+          <p>اختر الجهاز المصدر والجهاز الهدف لنشر بيانات الموظفين.</p>
+          <div class="form-grid" style="margin-top: 20px;">
+            <div class="form-group">
+              <label>الجهاز المصدر (Source)</label>
+              <select id="sourceDeviceSelect"></select>
+            </div>
+            <div class="form-group">
+              <label>الجهاز الهدف (Target)</label>
+              <select id="targetDeviceSelect"></select>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="margin-top: 20px;" onclick="startSync()">
+            <i class="fa-solid fa-clone"></i> بدء المزامنة الآن
+          </button>
+        </div>
+      </div>
+      <!-- Edit User Modal -->
+      <div id="editUserModal" class="modal">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>تعديل بيانات المستخدم على الجهاز</h2>
+            <span class="close-modal">&times;</span>
+          </div>
+          <form id="editUserForm">
+            <input type="hidden" id="editUid">
+            <input type="hidden" id="editDeviceId">
+            <div class="form-group">
+              <label>الاسم (على الجهاز)</label>
+              <input type="text" id="editUserName" required>
+            </div>
+            <div class="form-group">
+              <label>رقم المعرف (User ID)</label>
+              <input type="text" id="editUserId" required>
+            </div>
+            <div class="form-group">
+              <label>كلمة المرور (اختياري)</label>
+              <input type="password" id="editPassword">
+            </div>
+            <div class="form-group">
+              <label>الصلاحية</label>
+              <select id="editRole">
+                <option value="0">موظف عادي</option>
+                <option value="14">مدير (Admin)</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary close-modal-btn">إلغاء</button>
+              <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/sidebar.js"></script>
+  <script>
+    let devices = [];
+    let activeDeviceId = null;
+
+    async function init() {
+      setupModalListeners();
+      await loadDevices();
+      renderDeviceGrid();
+      populateSyncSelects();
+    }
+
+    function setupModalListeners() {
+      const modal = document.getElementById('editUserModal');
+      const closeBtns = document.querySelectorAll('.close-modal, .close-modal-btn');
+
+      closeBtns.forEach(btn => {
+        btn.onclick = () => modal.style.display = 'none';
+      });
+
+      window.onclick = (event) => {
+        if (event.target == modal) modal.style.display = 'none';
+      };
+
+      document.getElementById('editUserForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const oldText = submitBtn.textContent;
+
+        const deviceId = document.getElementById('editDeviceId').value;
+        const uid = document.getElementById('editUid').value;
+
+        if (!deviceId || uid === '') {
+          showNotification('خطأ: معرف الجهاز أو المستخدم مفقود', 'error');
+          return;
+        }
+
+        const payload = {
+          name: document.getElementById('editUserName').value,
+          userId: document.getElementById('editUserId').value,
+          password: document.getElementById('editPassword').value,
+          role: parseInt(document.getElementById('editRole').value)
+        };
+
+        try {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'جاري الحفظ...';
+
+          const baseUrl = getDeviceApiUrl(deviceId);
+          const res = await apiFetch(`${baseUrl}/${deviceId}/user-update/${uid}`, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+
+          showNotification('تم تحديث البيانات بنجاح', 'success');
+          modal.style.display = 'none';
+          loadDeviceUsers(deviceId);
+        } catch (err) {
+          showNotification('فشل التحديث: ' + err.message, 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = oldText;
+        }
+      };
+    }
+
+    async function loadDevices() {
+      try {
+        devices = await api.getAll('devices');
+      } catch (err) {
+        showNotification('خطأ في تحميل الأجهزة', 'error');
+      }
+    }
+
+    function renderDeviceGrid() {
+      const grid = document.getElementById('deviceGrid');
+      grid.innerHTML = devices.map(device => {
+        const isOnline = device.status === 'online';
+        return `
+          <div class="device-card">
+            <div class="device-header">
+              <div class="device-info">
+                <h3>${device.device_name}</h3>
+                <p>${device.ip_address} | ${device.device_type}</p>
+              </div>
+              <span class="status-badge ${isOnline ? 'active' : 'inactive'}">
+                ${isOnline ? 'متصل' : 'غير متصل'}
+              </span>
+            </div>
+            
+            <div class="device-stats" id="stats-${device.id}">
+              <div class="stat-mini">
+                <label>معلومات</label>
+                <span id="info-${device.id}">-</span>
+              </div>
+              <div class="stat-mini">
+                <label>الموظفين</label>
+                <span id="userCount-${device.id}">0</span>
+              </div>
+              <div class="stat-mini">
+                <label>السجلات</label>
+                <span id="logCount-${device.id}">0</span>
+              </div>
+            </div>
+
+            <div class="device-actions">
+              <button class="btn btn-primary" onclick="loadDeviceInfo('${device.id}')">
+                <i class="fa-solid fa-circle-info"></i> معلومات
+              </button>
+              <button class="btn btn-secondary" onclick="loadDeviceReport('${device.id}')">
+                <i class="fa-solid fa-file-lines"></i> تقرير
+              </button>
+              <button class="btn btn-secondary" onclick="loadDeviceUsers('${device.id}')">
+                <i class="fa-solid fa-users"></i> الموظفين
+              </button>
+              <button class="btn btn-danger" onclick="confirmClear('${device.id}')">
+                <i class="fa-solid fa-trash-can"></i> مسح البيانات
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateSyncSelects() {
+      const source = document.getElementById('sourceDeviceSelect');
+      const target = document.getElementById('targetDeviceSelect');
+      const options = devices.map(d => `<option value="${d.id}">${d.device_name} (${d.ip_address})</option>`).join('');
+      source.innerHTML = options;
+      target.innerHTML = options;
+    }
+
+    function getDeviceApiUrl(id) {
+      const device = devices.find(d => String(d.id) === String(id));
+      const type = device ? device.device_type : 'ZKTeco';
+      if (type === 'FingerTec' || type === 'Fingertic') {
+        return '/biometric/fingertic';
+      }
+      return '/biometric/zkteco';
+    }
+
+    async function loadDeviceInfo(id) {
+      showNotification('جاري جلب معلومات الجهاز...', 'info');
+      try {
+        const baseUrl = getDeviceApiUrl(id);
+        const info = await apiFetch(`${baseUrl}/${id}/info`);
+        document.getElementById(`info-${id}`).textContent = info.firmware || 'V1.0';
+        document.getElementById(`userCount-${id}`).textContent = info.stats?.userCounts || 0;
+        document.getElementById(`logCount-${id}`).textContent = info.stats?.logCounts || 0;
+        showNotification('تم تحديث معلومات الجهاز');
+      } catch (err) {
+        showNotification('فشل في جلب البيانات', 'error');
+      }
+    }
+
+    async function loadDeviceReport(id) {
+      activeDeviceId = id;
+      switchTab('logs');
+      const list = document.getElementById('logsList');
+      list.innerHTML = '<p class="loading-cell">جاري تحميل سجلات البصمة...</p>';
+
+      try {
+        const baseUrl = getDeviceApiUrl(id);
+        const report = await apiFetch(`${baseUrl}/${id}/report`);
+        if (!report || !report.length) {
+          list.innerHTML = '<p class="loading-cell">لا توجد سجلات حديثة</p>';
+          return;
+        }
+
+        list.innerHTML = `
+          <div style="padding: 10px; text-align: left; margin-bottom: 10px;">
+            <button class="btn btn-secondary btn-sm" onclick="exportTableToCsv('report.csv', '#logsTable')">تصدير CSV</button>
+          </div>
+          <table id="logsTable">
+            <thead>
+              <tr>
+                <th>الموظف</th>
+                <th>رقم المعرف</th>
+                <th>الوقت</th>
+                <th>طريقة الدخول</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${report.map(log => `
+                <tr>
+                  <td><strong>${log.userName || 'موظف'}</strong></td>
+                  <td><code>${log.userId || log.biometricUserId}</code></td>
+                  <td>${log.time || log.timestamp}</td>
+                  <td><span class="method-badge">${log.method || 'بصمة'}</span></td>
+                  <td><span class="status-badge ${log.state === 'Check-In' || log.logType === 'check_in' ? 'active' : 'approved'}">${log.state || log.logType}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        list.innerHTML = `<p class="loading-cell" style="color:var(--danger)">خطأ: ${err.message}</p>`;
+      }
+    }
+
+    async function loadDeviceUsers(id) {
+      activeDeviceId = id;
+      switchTab('users');
+      const list = document.getElementById('usersList');
+      list.innerHTML = '<p class="loading-cell">جاري جلب قائمة الموظفين من الجهاز...</p>';
+
+      try {
+        const baseUrl = getDeviceApiUrl(id);
+        const users = await apiFetch(`${baseUrl}/${id}/users`);
+        list.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>المعرف (ID)</th>
+                <th>رقم البطاقة</th>
+                <th>الصلاحية</th>
+                <th>الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${users.length === 0 ? '<tr><td colspan="5" class="loading-cell">لا يوجد مستخدمين مسجلين</td></tr>' : users.map(u => `
+                <tr>
+                  <td>${u.name}</td>
+                  <td>${u.userId}</td>
+                  <td>${u.cardno || '-'}</td>
+                  <td>${u.role === 14 ? 'مدير' : 'موظف'}</td>
+                  <td>
+                    <button class="btn btn-primary btn-sm" onclick="openEditModal('${id}', ${JSON.stringify(u).replace(/"/g, '&quot;')})" title="تعديل">
+                      <i class="fa-solid fa-edit"></i>
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="enrollToDb('${id}', '${u.uid}')" title="ربط تلقائي بالنظام">
+                      <i class="fa-solid fa-link"></i> ربط بالنظام
+                    </button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteUser('${id}', '${u.uid || u.userId}')" title="حذف">
+                      <i class="fa-solid fa-user-minus"></i>
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        list.innerHTML = `<p class="loading-cell" style="color:var(--danger)">خطأ: ${err.message}</p>`;
+      }
+    }
+
+    function openEditModal(deviceId, user) {
+      document.getElementById('editDeviceId').value = deviceId;
+      document.getElementById('editUid').value = user.uid || user.userId;
+      document.getElementById('editUserName').value = user.name;
+      document.getElementById('editUserId').value = user.userId;
+      document.getElementById('editRole').value = user.role || 0;
+      document.getElementById('editPassword').value = '';
+
+      document.getElementById('editUserModal').style.display = 'block';
+    }
+
+    async function enrollToDb(deviceId, uid) {
+      showNotification('جاري ربط الموظف بالنظام تلقائياً...', 'info');
+      try {
+        const baseUrl = getDeviceApiUrl(deviceId);
+        await apiFetch(`${baseUrl}/${deviceId}/user-enroll/${uid}`, { method: 'POST' });
+        showNotification('تم الربط أو التحديث في قاعدة البيانات بنجاح', 'success');
+      } catch (err) {
+        showNotification('فشل الربط: ' + err.message, 'error');
+      }
+    }
+
+    async function deleteUser(deviceId, uid) {
+      if (!confirm('هل أنت متأكد من حذف هذا المستخدم من الجهاز؟')) return;
+      try {
+        const baseUrl = getDeviceApiUrl(deviceId);
+        await apiFetch(`${baseUrl}/${deviceId}/users/${uid}`, { method: 'DELETE' });
+        showNotification('تم الحذف بنجاح');
+        loadDeviceUsers(deviceId);
+      } catch (err) {
+        showNotification('فشل الحذف: ' + err.message, 'error');
+      }
+    }
+
+    async function confirmClear(id) {
+      if (!confirm('تحذير: هل أنت متأكد من مسح جميع سجلات الحضور من الجهاز؟')) return;
+      try {
+        const baseUrl = getDeviceApiUrl(id);
+        await apiFetch(`${baseUrl}/${id}/clear-attendance`, { method: 'POST' });
+        showNotification('تم مسح السجلات بنجاح');
+        loadDeviceInfo(id);
+      } catch (err) {
+        showNotification('فشل المسح: ' + err.message, 'error');
+      }
+    }
+
+    async function startSync() {
+      const sourceId = document.getElementById('sourceDeviceSelect').value;
+      const targetId = document.getElementById('targetDeviceSelect').value;
+
+      if (sourceId === targetId) {
+        showNotification('يرجى اختيار أجهزة مختلفة', 'warning');
+        return;
+      }
+
+      showNotification('جاري بدء عملية المزامنة... قد تستغرق وقتاً', 'info');
+      try {
+        // We keep sync on ZKTeco for now as source, but make it generic if needed
+        const res = await apiFetch(`/biometric/zkteco/sync`, {
+          method: 'POST',
+          body: JSON.stringify({ sourceId, targetId })
+        });
+        showNotification(res.message, 'success');
+      } catch (err) {
+        showNotification('فشل المزامنة: ' + err.message, 'error');
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+      const targetTab = document.querySelector(`.tab[onclick*="${tab}"]`);
+      if (targetTab) targetTab.classList.add('active');
+
+      const content = document.getElementById(`${tab}Tab`);
+      if (content) content.classList.add('active');
+    }
+
+    init();
+  </script>
+</body>
+
+</html>

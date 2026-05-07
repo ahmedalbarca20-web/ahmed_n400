@@ -258,7 +258,7 @@
         </div>
         <div class="remember-forgot">
           <label><input type="checkbox" id="remember"> تذكرني</label>
-          <a href="#">نسيت كلمة المرور؟</a>
+          <a href="#" onclick="alert('يرجى التواصل مع مدير النظام لاسترداد كلمة المرور الخاصة بك.'); return false;">نسيت كلمة المرور؟</a>
         </div>
         <button type="submit" class="btn-login" id="btnLogin">
           <span>تسجيل الدخول</span>
@@ -275,9 +275,6 @@
 
   <script src="/js/api.js"></script>
   <script>
-    const SUPABASE_URL = 'https://mfouxdfxmgeuyvxgfzef.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1mb3V4ZGZ4bWdldXl2eGdmemVmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEwMDEzNzEsImV4cCI6MjA4NjU3NzM3MX0.OnfpWx1VSBJVlaPwUm34C0qfitYr0pLX7rilYZolrLg';
-
     const form = document.getElementById('loginForm');
     const errorMessage = document.getElementById('errorMessage');
     const successMessage = document.getElementById('successMessage');
@@ -296,33 +293,45 @@
       btnLogin.disabled = true;
       btnLogin.querySelector('span').textContent = 'جاري التحقق...';
 
+      const remember = document.getElementById('remember')?.checked;
+
       try {
-        const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        const response = await fetch('/api/auth/login', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': SUPABASE_ANON_KEY,
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
         });
 
-        const data = await response.json();
-        console.log('Login response:', data);
+        const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-          throw new Error(data.error_description || data.msg || data.error || 'فشل تسجيل الدخول');
+          const apiMsg = Array.isArray(data.message)
+            ? data.message.join(' ')
+            : data.message;
+          throw new Error(
+            apiMsg || data.error_description || data.msg || data.error || 'فشل تسجيل الدخول',
+          );
         }
 
-        if (!data.access_token) {
+        const token = data.access_token || data.token;
+        if (!token) {
           throw new Error('لم يتم استلام رمز الوصول');
         }
 
-        // حفظ البيانات
-        localStorage.setItem('supabase_token', data.access_token);
-        localStorage.setItem('refresh_token', data.refresh_token || '');
+        if (remember) {
+          localStorage.setItem('supabase_token', token);
+          localStorage.setItem('refresh_token', data.refresh_token || '');
+        } else {
+          sessionStorage.setItem('supabase_token', token);
+          sessionStorage.setItem('refresh_token', data.refresh_token || '');
+        }
 
-        const decoded = decodeJWT(data.access_token);
-        let role = decoded?.user_metadata?.role || decoded?.role || data?.user?.role || 'employee';
+        const decoded = decodeJWT(token);
+        let role =
+          data.user?.role ||
+          decoded?.user_metadata?.role ||
+          decoded?.role ||
+          'employee';
         const roleMap = {
           super_admin: 'super_admin',
           admin: 'admin',
@@ -333,26 +342,32 @@
         role = roleMap[role] || 'employee';
 
         const emailLower = (email || '').toLowerCase();
-        if (!decoded?.user_metadata?.role && (emailLower === 'admin@demo.com' || emailLower === 'ahmedalbarca20@gmail.com')) {
+        if (!decoded?.user_metadata?.role && (emailLower === 'superadmin@hr-demo.local' || emailLower === 'opsadmin@hr-demo.local')) {
           role = 'super_admin';
         }
 
         const user = {
-          id: decoded?.sub || data?.user?.id || null,
+          id: data.user?.id || decoded?.sub || null,
           email,
           role,
-          company_id: decoded?.user_metadata?.company_id || data?.user?.user_metadata?.company_id || null,
-          full_name: decoded?.user_metadata?.full_name || data?.user?.user_metadata?.full_name || email
+          company_id:
+            data.user?.company_id ??
+            decoded?.user_metadata?.company_id ??
+            data?.user?.user_metadata?.company_id ??
+            null,
+          full_name:
+            data.user?.full_name ||
+            decoded?.user_metadata?.full_name ||
+            data?.user?.user_metadata?.full_name ||
+            email,
         };
         localStorage.setItem('user', JSON.stringify(user));
-
-        // التأكد من حفظ التوكن
-        const savedToken = localStorage.getItem('supabase_token');
-        if (!savedToken) {
-          // محاولة ثانية مع sessionStorage
-          sessionStorage.setItem('supabase_token', data.access_token);
-          sessionStorage.setItem('refresh_token', data.refresh_token || '');
-          sessionStorage.setItem('user', JSON.stringify(data.user || { email }));
+        if (!remember) {
+          localStorage.removeItem('supabase_token');
+          localStorage.removeItem('refresh_token');
+        } else {
+          sessionStorage.removeItem('supabase_token');
+          sessionStorage.removeItem('refresh_token');
         }
 
         successMessage.querySelector('span').textContent = 'تم تسجيل الدخول بنجاح! جاري التحويل...';
@@ -370,7 +385,11 @@
 
       } catch (error) {
         console.error('Login error:', error);
-        errorMessage.querySelector('span').textContent = error.message;
+        let errText = error?.message || 'خطأ غير معروف';
+        if (/failed to fetch|fetch failed|networkerror/i.test(errText)) {
+          errText = 'تعذر الاتصال بالخادم. تأكد أن التطبيق يعمل على نفس المنفذ (مثلاً 3114) ثم حدّث الصفحة.';
+        }
+        errorMessage.querySelector('span').textContent = errText;
         errorMessage.style.display = 'flex';
         btnLogin.disabled = false;
         btnLogin.querySelector('span').textContent = 'تسجيل الدخول';

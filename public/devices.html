@@ -106,9 +106,10 @@
           </div>
           <div class="form-group">
             <label>نوع الجهاز</label>
-            <select id="deviceType" required>
-              <option value="zkteco">ZKTeco</option>
-              <option value="fingertec">FingerTec</option>
+            <select id="deviceType" required onchange="toggleDeviceFields()">
+              <option value="ZKTeco">ZKTeco</option>
+              <option value="FingerTec">FingerTec</option>
+              <option value="Fingertic">Fingertic (Cloud)</option>
             </select>
           </div>
           <div class="form-group">
@@ -136,6 +137,15 @@
           <div class="form-group">
             <label>الموقع</label>
             <input type="text" id="location" placeholder="مثال: المبنى الرئيسي - البوابة">
+          </div>
+          <div class="form-group full-width" id="tokenField" style="display:none;">
+            <label>رمز الجهاز (Device Token / API Key)</label>
+            <div style="display:flex; gap:10px;">
+              <input type="text" id="deviceToken" placeholder="أدخل الرمز الخاص بجهاز Fingertic .." style="flex:1;">
+              <button type="button" class="btn btn-secondary" onclick="generateToken()" title="توليد رمز عشوائي">
+                <i class="fa-solid fa-key"></i>
+              </button>
+            </div>
           </div>
           <div class="form-group full-width">
             <label>ملاحظات</label>
@@ -225,7 +235,8 @@
                 <span>${device.device_name}</span>
               </div>
             </td>
-            <td>${device.device_type === 'zkteco' ? 'ZKTeco' : 'FingerTec'}</td>
+            <td>${device.device_type === 'zkteco' || device.device_type === 'ZKTeco' ? 'ZKTeco' :
+            (device.device_type === 'Fingertic' ? 'Fingertic (Cloud)' : 'FingerTec')}</td>
             <td><code>${device.ip_address}</code></td>
             <td>${device.port || 4370}</td>
             <td>${device.location || '-'}</td>
@@ -365,10 +376,12 @@
       document.getElementById('serialNumber').value = '';
       document.getElementById('location').value = '';
       document.getElementById('notes').value = '';
+      document.getElementById('deviceToken').value = '';
       document.getElementById('deviceTimezone').value = 'Asia/Baghdad';
       document.getElementById('syncInterval').value = '5';
       document.getElementById('retryCount').value = '3';
       document.getElementById('deviceEnabled').checked = true;
+      toggleDeviceFields();
       openModal('deviceModal');
     }
 
@@ -393,8 +406,11 @@
 
       // Fill other fields
       document.getElementById('serialNumber').value = device.serial_number || '';
+      document.getElementById('deviceToken').value = device.device_token || '';
       document.getElementById('location').value = device.location || '';
       document.getElementById('notes').value = device.notes || '';
+
+      toggleDeviceFields();
 
       // Default Settings
       document.getElementById('deviceTimezone').value = 'Asia/Baghdad';
@@ -411,17 +427,22 @@
       e.preventDefault();
 
       const id = document.getElementById('deviceId').value;
+      const type = document.getElementById('deviceType').value;
+      const ip = document.getElementById('ipAddress').value || null;
+      const token = document.getElementById('deviceToken').value || null;
+
       const data = {
         device_name: document.getElementById('name').value,
-        device_type: document.getElementById('deviceType').value,
-        ip_address: document.getElementById('ipAddress').value,
+        device_type: type,
+        ip_address: ip,
         port: parseInt(document.getElementById('port').value) || 4370,
         serial_number: document.getElementById('serialNumber').value,
         comm_key: document.getElementById('commKey').value || '0',
+        device_token: token,
         location: document.getElementById('location').value,
         notes: document.getElementById('notes').value,
         status: 'offline',
-        company_id: '00000000-0000-0000-0000-000000000001',
+        company_id: getCompanyId() || '10000000-0000-0000-0000-000000000001',
         settings: {
           timezone: document.getElementById('deviceTimezone').value || 'Asia/Baghdad',
           sync_interval_minutes: parseInt(document.getElementById('syncInterval').value) || 5,
@@ -461,6 +482,31 @@
     // Init
     // checkAuth();
     loadData();
+    function toggleDeviceFields() {
+      const type = document.getElementById('deviceType').value;
+      const tokenField = document.getElementById('tokenField');
+      const ipField = document.getElementById('ipAddress').parentElement;
+      const portField = document.getElementById('port').parentElement;
+
+      if (type === 'Fingertic') {
+        tokenField.style.display = 'block';
+        document.getElementById('ipAddress').required = false;
+        document.getElementById('port').required = false;
+      } else {
+        tokenField.style.display = 'none';
+        document.getElementById('ipAddress').required = true;
+        document.getElementById('port').required = true;
+      }
+    }
+
+    function generateToken() {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+      let token = '';
+      for (let i = 0; i < 24; i++) {
+        token += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      document.getElementById('deviceToken').value = token;
+    }
   </script>
 </body>
 

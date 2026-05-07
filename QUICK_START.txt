@@ -13,12 +13,12 @@
 - Authentication > Users
 - Create New User
 
-أنشئ هذه المستخدمات:
+أنشئ هذه المستخدمات (كلمات المرور كما في DEMO_CREDENTIALS.md):
 ```
-1. admin@demo.com / Demo@123456 (Super Admin)
-2. ahmad@rafideen.com / Demo@123456 (HR Manager)
-3. yousif@alnoor.com / Demo@123456 (HR Manager)
-4. raya@consultancy.com / Demo@123456 (Admin)
+1. superadmin@hr-demo.local (Super Admin)
+2. hr.rafideen@hr-demo.local (HR Manager)
+3. hr.alnoor@hr-demo.local (HR Manager)
+4. admin.consult@hr-demo.local (Admin)
 ```
 
 ### 2️⃣ نسخ UUIDs
@@ -39,9 +39,9 @@ insert into user_profiles
 
 استبدل UUIDs المزيفة بالفعلية:
 - 00000000...100000000001 → Super Admin UUID
-- 00000000...100000000002 → ahmad UUID
-- 00000000...100000000003 → yousif UUID
-- 00000000...100000000004 → raya UUID
+- 00000000...100000000002 → hr.rafideen UUID
+- 00000000...100000000003 → hr.alnoor UUID
+- 00000000...100000000004 → admin.consult UUID
 
 ### 4️⃣ تنفيذ قاعدة البيانات
 في Supabase SQL Editor:
@@ -53,8 +53,8 @@ insert into user_profiles
 
 ### 5️⃣ اختبر الآن!
 ```
-Email: admin@demo.com
-Password: Demo@123456
+Email: superadmin@hr-demo.local
+Password: (من DEMO_CREDENTIALS.md)
 
 اضغط Login → يجب توجيه إلى admin.html
 ```
@@ -62,7 +62,7 @@ Password: Demo@123456
 ---
 
 ## 🎯 للمزيد من التفاصيل:
-اقرأ: `FIX_ADMIN_PERMISSIONS.md`
+اقرأ: `FIX_ADMIN_PERMISSIONS.md` و `DEMO_CREDENTIALS.md`
 
 ## 🆘 لم يعمل؟
 1. افحص console (F12)

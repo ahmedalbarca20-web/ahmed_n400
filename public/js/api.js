@@ -635,7 +635,7 @@ function ensureUserFromToken() {
   role = roleMap[role] || 'employee';
 
   const email = stored?.email || decoded?.email || decoded?.user_metadata?.email || '';
-  if (!decoded?.user_metadata?.role && ((email || '').toLowerCase() === 'admin@demo.com' || (email || '').toLowerCase() === 'ahmedalbarca20@gmail.com')) {
+  if (!decoded?.user_metadata?.role && ((email || '').toLowerCase() === 'superadmin@hr-demo.local' || (email || '').toLowerCase() === 'opsadmin@hr-demo.local')) {
     role = 'super_admin';
   }
 

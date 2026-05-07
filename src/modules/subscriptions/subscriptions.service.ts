@@ -98,7 +98,7 @@ export class SubscriptionsService {
 
     // Get device count
     const { count: deviceCount } = await this.supabase
-      .from('devices')
+      .from('biometric_devices')
       .select('*', { count: 'exact' })
       .eq('company_id', companyId);
 

@@ -26,8 +26,11 @@ export class SupabaseJwtGuard implements CanActivate {
         if (path.startsWith('/api/companies') || path.startsWith('/api/reports')) {
           request.user = {
             role: 'super_admin',
-            email: 'admin@demo.com',
-            user_metadata: { role: 'super_admin', email: 'admin@demo.com' },
+            email: 'superadmin@hr-demo.local',
+            user_metadata: {
+              role: 'super_admin',
+              email: 'superadmin@hr-demo.local',
+            },
           };
           return true;
         }

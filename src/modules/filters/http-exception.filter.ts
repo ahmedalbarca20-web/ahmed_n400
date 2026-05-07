@@ -12,6 +12,21 @@ import { Request, Response } from 'express';
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
+  /** فشل طبقة النقل بين Nest و PostgREST (DNS، TLS، إنترنت، عنوان خاطئ). */
+  private isSupabaseTransportFailure(msg: string): boolean {
+    const m = msg.toLowerCase();
+    return (
+      m.includes('fetch failed') ||
+      m.includes('failed to fetch') ||
+      m.includes('getaddrinfo') ||
+      m.includes('enotfound') ||
+      m.includes('econnrefused') ||
+      m.includes('etimedout') ||
+      m.includes('network') ||
+      m.includes('socket')
+    );
+  }
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -27,20 +42,37 @@ export class AllExceptionsFilter implements ExceptionFilter {
         typeof exceptionResponse === 'string'
           ? exceptionResponse
           : (exceptionResponse as any)?.message || exception.message;
-    } else if (exception instanceof Error) {
-      // Handle Supabase / DB errors
-      const err = exception as any;
-      if (err?.code === '23505') {
+    } else {
+      // PostgREST / Supabase يرجع كائن { message, code, details } وليس دائماً instanceof Error
+      const ex = exception as Record<string, unknown> | Error | null;
+      const code =
+        ex && typeof ex === 'object' && 'code' in ex
+          ? String((ex as { code?: string }).code)
+          : undefined;
+      const rawMsg =
+        ex instanceof Error
+          ? ex.message
+          : ex &&
+              typeof ex === 'object' &&
+              typeof (ex as { message?: unknown }).message === 'string'
+            ? ((ex as { message: string }).message as string)
+            : undefined;
+
+      if (code === '23505') {
         status = HttpStatus.CONFLICT;
         message = 'البيانات موجودة مسبقاً';
-      } else if (err?.code === '23503') {
+      } else if (code === '23503') {
         status = HttpStatus.BAD_REQUEST;
         message = 'مرجع غير صالح - تحقق من البيانات المرتبطة';
-      } else if (err?.code === '42501') {
+      } else if (code === '42501') {
         status = HttpStatus.FORBIDDEN;
         message = 'ليس لديك صلاحية للقيام بهذه العملية';
-      } else {
-        message = exception.message || 'حدث خطأ غير متوقع';
+      } else if (rawMsg && this.isSupabaseTransportFailure(rawMsg)) {
+        status = HttpStatus.SERVICE_UNAVAILABLE;
+        message =
+          'تعذر الاتصال بقاعدة البيانات (Supabase). تحقق من الشبكة أو إعدادات SUPABASE_URL.';
+      } else if (rawMsg) {
+        message = rawMsg;
       }
     }
 

@@ -151,6 +151,7 @@ function renderSidebar(activePage = '') {
             <div class="nav-title">${labels.systemDevices}</div>
             <ul class="nav-menu">
               <li><a href="/devices.html" class="${activePage === 'devices' ? 'active' : ''}"><span class="icon"><i class="fa-solid fa-fingerprint"></i></span> ${labels.biometric}</a></li>
+              <li><a href="/biometric_dashboard.html" class="${activePage === 'biometric_dashboard' ? 'active' : ''}"><span class="icon"><i class="fa-solid fa-microchip"></i></span> ${isEn ? 'Advanced Control' : 'التحكم المتقدم'}</a></li>
               <li><a href="/settings.html" class="${activePage === 'settings' ? 'active' : ''}"><span class="icon"><i class="fa-solid fa-gear"></i></span> ${labels.settings}</a></li>
             </ul>
           </nav>

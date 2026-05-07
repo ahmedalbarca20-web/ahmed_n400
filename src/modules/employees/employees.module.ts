@@ -8,5 +8,6 @@ import { EmployeesService } from './employees.service';
   imports: [AuthModule, DatabaseModule],
   controllers: [EmployeesController],
   providers: [EmployeesService],
+  exports: [EmployeesService],
 })
-export class EmployeesModule {}
+export class EmployeesModule { }

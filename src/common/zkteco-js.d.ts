@@ -13,5 +13,9 @@ declare module 'zkteco-js' {
         getInfo(): Promise<any>;
         clearAttendanceLog(): Promise<void>;
         getTime(): Promise<string>;
+        setUser(uid: number, userid: string, name: string, password: string, role?: number, cardno?: number): Promise<any>;
+        deleteUser(uid: number): Promise<any>;
+        clearData(): Promise<any>;
+        executeCmd(command: number, data?: any): Promise<any>;
     }
 }

@@ -398,13 +398,13 @@
           <button type="submit" class="btn-login" id="loginBtn">
             <span id="btnText">دخول</span>
           </button>
-          <a href="#" class="forgot-password">نسيت كلمة المرور؟</a>
+          <a href="#" onclick="alert('يرجى التواصل مع مدير النظام لاسترداد كلمة المرور الخاصة بك.'); return false;" class="forgot-password">نسيت كلمة المرور؟</a>
         </div>
       </form>
 
       <div class="footer-note">
         <p>نسخة تجريبية من نظام الموارد البشرية</p>
-        <p style="margin-top: 5px; font-size: 11px;">البريد: admin@demo.com | كلمة المرور: Demo@123456</p>
+        <p style="margin-top: 5px; font-size: 11px;">تجريبي — راجع ملف بيانات الدخول في المستودع (لا تستخدم في الإنتاج)</p>
       </div>
     </div>
   </div>
@@ -480,7 +480,7 @@
         role = roleMap[role] || 'employee';
 
         const emailLower = (email || '').toLowerCase();
-        if (!decoded?.user_metadata?.role && emailLower === 'admin@demo.com') {
+        if (!decoded?.user_metadata?.role && (emailLower === 'superadmin@hr-demo.local' || emailLower === 'opsadmin@hr-demo.local')) {
           role = 'super_admin';
         }
 

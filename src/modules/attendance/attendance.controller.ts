@@ -3,7 +3,7 @@ import { AttendanceService } from './attendance.service';
 
 @Controller('attendance')
 export class AttendanceController {
-  constructor(private readonly attendanceService: AttendanceService) {}
+  constructor(private readonly attendanceService: AttendanceService) { }
 
   @Get()
   async listRecords(@Query('date') date?: string, @Query('status') status?: string) {
@@ -27,6 +27,7 @@ export class AttendanceController {
 
   @Post()
   async createRecord(@Body() dto: any) {
+    console.log('Incoming POST /attendance request:', JSON.stringify(dto));
     return this.attendanceService.createRecord(dto);
   }
 

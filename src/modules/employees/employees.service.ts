@@ -35,7 +35,21 @@ export class EmployeesService {
       query = query.eq('company_id', companyId);
     }
     const { data, error } = await query;
-    if (error) throw error;
+    if (error) {
+      const msg = (error as { message?: string }).message ?? '';
+      const code = (error as { code?: string }).code ?? '';
+      if (
+        code === 'PGRST205' ||
+        code === '42P01' ||
+        msg.includes('schema cache') ||
+        msg.includes('fetch failed') ||
+        msg.includes('Failed to fetch') ||
+        msg.includes('TypeError: fetch failed')
+      ) {
+        return [];
+      }
+      throw error;
+    }
     return data ?? [];
   }
 

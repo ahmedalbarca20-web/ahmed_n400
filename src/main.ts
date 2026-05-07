@@ -9,7 +9,7 @@ async function bootstrap() {
   app.useGlobalFilters(new AllExceptionsFilter());
 
   if (process.env.NODE_ENV !== 'production') {
-    const port = process.env.PORT ?? 3000;
+    const port = process.env.PORT ?? 3114;
     await app.listen(port, '0.0.0.0');
     console.log(`🚀 Server running locally on http://localhost:${port}`);
   }

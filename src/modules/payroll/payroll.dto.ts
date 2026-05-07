@@ -1,4 +1,5 @@
 export class CreatePayrollDto {
+  company_id: string;
   employee_id: string;
   base_salary?: number;
   deductions?: number;

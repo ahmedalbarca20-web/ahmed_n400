@@ -138,7 +138,7 @@
     let attendance = [];
     let employees = [];
 
-    let currentCompanyId = '00000000-0000-0000-0000-000000000001';
+    let currentCompanyId = '10000000-0000-0000-0000-000000000001';
 
     // Load data
     async function loadData() {
@@ -213,8 +213,16 @@
     // Calculate work hours
     function calculateHours(checkIn, checkOut) {
       if (!checkIn || !checkOut) return '-';
-      const start = new Date(`2000-01-01 ${checkIn}`);
-      const end = new Date(`2000-01-01 ${checkOut}`);
+      const start = new Date(checkIn);
+      const end = new Date(checkOut);
+      if (isNaN(start) || isNaN(end)) {
+          // Fallback if not ISO date
+          const s = new Date(`2000-01-01 ${checkIn}`);
+          const e = new Date(`2000-01-01 ${checkOut}`);
+          if (isNaN(s) || isNaN(e)) return '-';
+          const diffHour = (e - s) / (1000 * 60 * 60);
+          return diffHour > 0 ? diffHour.toFixed(1) + ' ساعة' : '-';
+      }
       const diff = (end - start) / (1000 * 60 * 60);
       return diff > 0 ? diff.toFixed(1) + ' ساعة' : '-';
     }
@@ -250,8 +258,8 @@
               </div>
             </td>
             <td>${formatDate(record.date)}</td>
-            <td>${record.check_in || '-'}</td>
-            <td>${record.check_out || '-'}</td>
+            <td>${record.check_in ? (record.check_in.includes('T') ? formatTime(record.check_in) : record.check_in) : '-'}</td>
+            <td>${record.check_out ? (record.check_out.includes('T') ? formatTime(record.check_out) : record.check_out) : '-'}</td>
             <td>${calculateHours(record.check_in, record.check_out)}</td>
             <td><span class="status-badge ${status.class}">${status.text}</span></td>
             <td>
@@ -473,7 +481,6 @@
     checkAuth();
     showAdminFeatures();
     loadData();
-  </script>
   </script>
 </body>
 

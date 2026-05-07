@@ -253,7 +253,7 @@ VALUES ('00000000-0000-0000-0000-000000000001', 'Default Company')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.users (email, password, role, company_id)
-VALUES ('admin@company.com', 'admin123', 'admin', '00000000-0000-0000-0000-000000000001')
+VALUES ('superadmin@hr-demo.local', 'LocalHr#2026!Alpha', 'admin', '00000000-0000-0000-0000-000000000001')
 ON CONFLICT (email) DO NOTHING;
 
 -- Reload Schema Cache

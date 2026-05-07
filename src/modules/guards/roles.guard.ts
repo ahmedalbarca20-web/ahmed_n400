@@ -34,7 +34,10 @@ export class RolesGuard implements CanActivate {
     // Force super_admin for specific emails
     if (user.email && typeof user.email === 'string') {
       const emailLower = user.email.toLowerCase();
-      if (emailLower === 'admin@demo.com' || emailLower === 'ahmedalbarca20@gmail.com') {
+      if (
+        emailLower === 'superadmin@hr-demo.local' ||
+        emailLower === 'opsadmin@hr-demo.local'
+      ) {
         userRole = 'super_admin';
       }
     }

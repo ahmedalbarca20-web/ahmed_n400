@@ -5,6 +5,7 @@ import { AttendanceService } from '../attendance/attendance.service';
 import { SUPABASE_CLIENT } from '../database/supabase.provider';
 import { DeviceConnectionInfo } from '../common/types';
 import { ZktecoService } from './zkteco/zkteco.service';
+import { FingerticService } from './fingertic/fingertic.service';
 
 @Injectable()
 export class DeviceSyncService {
@@ -14,6 +15,7 @@ export class DeviceSyncService {
     @Inject(SUPABASE_CLIENT) private readonly supabase: SupabaseClient,
     private readonly attendanceService: AttendanceService,
     private readonly zktecoService: ZktecoService,
+    private readonly fingerticService: FingerticService,
   ) { }
 
   // @Cron(process.env.DEVICE_SYNC_CRON ?? '*/5 * * * *')
@@ -23,6 +25,8 @@ export class DeviceSyncService {
     for (const device of devices) {
       if (device.deviceType === 'ZKTeco') {
         await this.syncZktecoDevice(device);
+      } else if (device.deviceType === 'FingerTec' || device.deviceType === 'Fingertic') {
+        await this.syncFingerticDevice(device);
       }
     }
   }
@@ -52,18 +56,38 @@ export class DeviceSyncService {
 
   private async syncZktecoDevice(device: DeviceConnectionInfo) {
     this.logger.log(`Syncing ZKTeco device ${device.deviceName}`);
-
-    const logs = await this.zktecoService.pullAttendanceLogs(device);
-    if (logs.length === 0) {
-      return;
+    try {
+      const logs = await this.zktecoService.pullAttendanceLogs(device);
+      if (logs && logs.length > 0) {
+        await this.attendanceService.saveRawLogs(device.companyId, device.id, logs);
+        await this.attendanceService.processRawLogs(device.companyId, logs);
+      }
+      await this.updateLastSync(device.id);
+    } catch (error) {
+      this.logger.error(`Failed to sync ZKTeco device ${device.id}: ${error.message}`);
     }
+  }
 
-    await this.attendanceService.saveRawLogs(device.companyId, device.id, logs);
-    await this.attendanceService.processRawLogs(device.companyId, logs);
+  private async syncFingerticDevice(device: DeviceConnectionInfo) {
+    this.logger.log(`Syncing Fingertic device ${device.deviceName}`);
+    try {
+      // Fingertic usually uses webhooks (push), but we might have custom pull logic
+      // or we just want to update the last_sync to show it's active in the loop.
+      const logs = await this.fingerticService.pullAttendanceLogs(device);
+      if (logs && logs.length > 0) {
+        await this.attendanceService.saveRawLogs(device.companyId, device.id, logs);
+        await this.attendanceService.processRawLogs(device.companyId, logs);
+      }
+      await this.updateLastSync(device.id);
+    } catch (error) {
+      this.logger.error(`Failed to sync Fingertic device ${device.id}: ${error.message}`);
+    }
+  }
 
+  private async updateLastSync(deviceId: string) {
     await this.supabase
       .from('biometric_devices')
-      .update({ last_sync: new Date().toISOString() })
-      .eq('id', device.id);
+      .update({ last_sync: new Date().toISOString(), status: 'online' })
+      .eq('id', deviceId);
   }
 }

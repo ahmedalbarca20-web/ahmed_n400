@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_CLIENT } from '../database/supabase.provider';
 import { RawAttendanceLog } from '../common/types';
@@ -15,9 +15,11 @@ interface AttendanceRecordInput {
 
 @Injectable()
 export class AttendanceService {
+  private readonly logger = new Logger(AttendanceService.name);
+
   constructor(
     @Inject(SUPABASE_CLIENT) private readonly supabase: SupabaseClient,
-  ) {}
+  ) { }
 
   async saveRawLogs(companyId: string, deviceId: string, logs: RawAttendanceLog[]) {
     if (logs.length === 0) {
@@ -60,27 +62,60 @@ export class AttendanceService {
   }
 
   async listRecords(date?: string, status?: string) {
-    let query = this.supabase.from('attendance_records').select('*, employees(full_name, department_id)');
+    let query = this.supabase
+      .from('attendance')
+      .select('*, employees(full_name, department_id)');
+
     if (date) {
-      query = query.eq('date', date);
+      // Since attendance table uses check_in (timestamptz), we filter by date range or cast
+      query = query.gte('check_in', `${date}T00:00:00Z`).lte('check_in', `${date}T23:59:59Z`);
     }
     if (status) {
       query = query.eq('status', status);
     }
-    const { data, error } = await query.order('date', { ascending: false });
-    if (error) throw error;
+
+    const { data, error } = await query.order('check_in', { ascending: false });
+    if (error) {
+      this.logger.error('List Records Error:', error);
+      return [];
+    }
     return data ?? [];
   }
 
   async findOne(id: string) {
-    const { data, error } = await this.supabase.from('attendance_records').select('*, employees(full_name)').eq('id', id).single();
+    const { data, error } = await this.supabase
+      .from('attendance')
+      .select('*, employees(full_name)')
+      .eq('id', id)
+      .single();
     if (error) throw error;
     return data;
   }
 
   async createRecord(dto: any) {
-    const { data, error } = await this.supabase.from('attendance_records').insert(dto).select().single();
-    if (error) throw error;
+    // Map UI fields to 'attendance' table columns
+    const payload = {
+      employee_id: dto.employee_id,
+      company_id: dto.company_id,
+      check_in: dto.check_in ? `${dto.date}T${dto.check_in}:00Z` : `${dto.date}T09:00:00Z`,
+      check_out: dto.check_out ? `${dto.date}T${dto.check_out}:00Z` : null,
+      notes: dto.notes,
+      status: dto.status || 'present',
+      source: 'manual',
+    };
+
+    this.logger.log('Creating manual record with payload:', JSON.stringify(payload));
+
+    const { data, error } = await this.supabase
+      .from('attendance')
+      .insert(payload)
+      .select()
+      .single();
+
+    if (error) {
+      this.logger.error('Create Record Error Details:', JSON.stringify(error));
+      throw error;
+    }
     return data;
   }
 
@@ -98,14 +133,23 @@ export class AttendanceService {
 
   async getStats(date?: string) {
     const targetDate = date || new Date().toISOString().split('T')[0];
-    let query = this.supabase.from('attendance_records').select('status').eq('date', targetDate);
-    const { data } = await query;
+    const { data, error } = await this.supabase
+      .from('attendance')
+      .select('status')
+      .gte('check_in', `${targetDate}T00:00:00Z`)
+      .lte('check_in', `${targetDate}T23:59:59Z`);
+
+    if (error) {
+      this.logger.error('Get Stats Error:', error);
+      return { present: 0, absent: 0, late: 0, leave: 0, total: 0 };
+    }
+
     const records = data || [];
     return {
       present: records.filter(r => r.status === 'present').length,
       absent: records.filter(r => r.status === 'absent').length,
       late: records.filter(r => r.status === 'late').length,
-      leave: records.filter(r => r.status === 'leave').length,
+      leave: records.filter(r => r.status === 'on_leave' || r.status === 'leave').length,
       total: records.length,
     };
   }
